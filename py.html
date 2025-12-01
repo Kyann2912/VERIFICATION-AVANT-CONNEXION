@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Connexion</title>
+<style>
+  :root{
+    --bg:#f6f7fb;
+    --card:#fff;
+    --accent:#0b63d6;
+    --muted:#6b7280;
+    --shadow: 0 6px 20px rgba(15,23,42,0.08);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  body{
+    background: linear-gradient(180deg, #eef2ff 0%, var(--bg) 100%);
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:32px;
+    color:#102a43;
+  }
+  .container{width:100%;max-width:420px}
+  .card{
+    background:var(--card);
+    padding:28px;
+    border-radius:12px;
+    box-shadow:var(--shadow);
+  }
+  h1{margin:0 0 10px;text-align:center;font-size:22px}
+  p.lead{text-align:center;margin:0 0 20px;color:var(--muted)}
+
+  .group{margin-bottom:16px}
+  label{display:block;margin-bottom:6px;font-weight:600;font-size:14px}
+  input[type="email"],input[type="password"]{
+    width:100%;
+    padding:12px 14px;
+    border-radius:8px;
+    border:1px solid #d1d5db;
+    font-size:15px;
+    box-sizing:border-box;
+  }
+  .password-wrapper{position:relative}
+  .toggle-password{
+    position:absolute;
+    right:10px;
+    top:50%;
+    transform:translateY(-50%);
+    cursor:pointer;
+    font-size:13px;
+    color:var(--muted);
+  }
+
+  .verify-box{
+    border:1px solid #e6e9ef;
+    padding:14px;
+    border-radius:8px;
+    margin-top:8px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    background:#fafafa;
+  }
+  .rotate-area{width:120px;height:80px;display:flex;align-items:center;justify-content:center;margin:8px 0;background:#fff;border:1px solid #d1d5db;border-radius:6px}
+  .object-svg{width:80px;height:50px;transform-origin:50% 50%;transition:transform 0.15s ease-out}
+  .controls{display:flex;gap:10px;margin-bottom:6px}
+  .btn-arrow{
+    width:36px;height:36px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;cursor:pointer
+  }
+  .status{font-size:13px;color:var(--muted);text-align:center}
+  .status.success{color:green;font-weight:600}
+  .status.fail{color:red;font-weight:600}
+
+  .btn{
+    width:100%;
+    background:var(--accent);
+    color:#fff;
+    border:0;
+    border-radius:8px;
+    padding:12px;
+    font-weight:600;
+    cursor:pointer;
+    font-size:15px;
+    margin-top:14px;
+  }
+  .btn[disabled]{opacity:.6;cursor:not-allowed}
+</style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>Connexion</h1>
+      <p class="lead">Veuillez entrer vos informations pour accéder à votre compte.</p>
+
+      <form id="loginForm" action="/login" method="post" novalidate>
+        <div class="group">
+          <label for="email">Adresse e-mail</label>
+          <input type="email" id="email" name="email" placeholder="exemple@domaine.com" required>
+        </div>
+
+        <div class="group password-wrapper">
+          <label for="password">Mot de passe</label>
+          <input type="password" id="password" name="password" placeholder="Votre mot de passe" required>
+          <span class="toggle-password" id="togglePassword">Afficher</span>
+        </div>
+
+        <div class="group">
+          <label>Vérification</label>
+          <div class="verify-box">
+            <small>Tournez l’objet pour qu’il corresponde à l’angle cible.</small>
+            <div class="rotate-area">
+              <svg id="objectSvg" class="object-svg" viewBox="0 0 64 64">
+                <circle cx="32" cy="32" r="20" fill="#a78bfa"/>
+              </svg>
+            </div>
+            <div class="controls">
+              <button type="button" class="btn-arrow" id="leftBtn">◀</button>
+              <button type="button" class="btn-arrow" id="rightBtn">▶</button>
+            </div>
+            <div id="statusText" class="status">Rotation: <span id="angleText">0°</span></div>
+          </div>
+        </div>
+
+        <button id="submitBtn" class="btn" type="submit" disabled>Se connecter</button>
+      </form>
+    </div>
+  </div>
+
+<script>
+(function(){
+  const leftBtn=document.getElementById('leftBtn');
+  const rightBtn=document.getElementById('rightBtn');
+  const objectSvg=document.getElementById('objectSvg');
+  const angleText=document.getElementById('angleText');
+  const statusText=document.getElementById('statusText');
+  const submitBtn=document.getElementById('submitBtn');
+  const togglePassword=document.getElementById('togglePassword');
+  const passwordInput=document.getElementById('password');
+
+  let currentAngle=0;
+  const step=15;
+  const tolerance=10;
+  const possibleAngles=[0,90,180,270];
+  let targetAngle=possibleAngles[Math.floor(Math.random()*possibleAngles.length)];
+  if(targetAngle===0) targetAngle=180;
+
+  function normalize(a){return ((a%360)+360)%360}
+  function angleDelta(a,b){
+    let d=a-b;
+    d=((d+180)%360)-180;
+    return d;
+  }
+  function updateUI(){
+    objectSvg.style.transform=`rotate(${currentAngle}deg)`;
+    angleText.textContent=`${normalize(currentAngle)}°`;
+    const diff=Math.abs(angleDelta(normalize(currentAngle),targetAngle));
+    if(diff<=tolerance){
+      statusText.className='status success';
+      statusText.textContent='Vérification réussie';
+      submitBtn.disabled=false;
+    }else{
+      statusText.className='status fail';
+      statusText.textContent=`Rotation: ${normalize(currentAngle)}° — cible ${targetAngle}°`;
+      submitBtn.disabled=true;
+    }
+  }
+
+  leftBtn.addEventListener('click',()=>{currentAngle-=step;updateUI()});
+  rightBtn.addEventListener('click',()=>{currentAngle+=step;updateUI()});
+
+  togglePassword.addEventListener('click',()=>{
+    if(passwordInput.type==='password'){
+      passwordInput.type='text';
+      togglePassword.textContent='Masquer';
+    }else{
+      passwordInput.type='password';
+      togglePassword.textContent='Afficher';
+    }
+  });
+
+  updateUI();
+})();
+</script>
+</body>
+</html>
